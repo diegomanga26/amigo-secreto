@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Amigo Navideño 2026</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2l3.5 9.5L29 12l-7.5 6 2.6 9.8L16 22.3 7.9 27.8 10.5 18 3 12l9.5-.5z%22 fill=%22%23b48c3c%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Jost:wght@400;500&family=Pinyon+Script&display=swap" rel="stylesheet">
@@ -66,6 +67,14 @@ main{position:relative;z-index:1}
 .starG{transform-box:fill-box;transform-origin:center;animation:breathe 4s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.12);opacity:.75}}
 .panel{padding-bottom:10px}
+.tree3d{position:absolute;inset:-6% -8% -3%;width:116%!important;height:109%!important;opacity:0;transition:opacity 1.2s ease;touch-action:pan-y;-webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 96%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 96%,transparent);mask-composite:intersect}
+.is3d .tree3d{opacity:1}.is3d #tree{opacity:0;transition:opacity .8s}
+.spinrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 20px}
+.spinrow span{font-family:"Cormorant Garamond",serif;font-style:italic;color:var(--muted);font-size:20px}
+body.busy .panel button{pointer-events:none;opacity:.55;transition:opacity .3s}
+.ov.side{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;place-items:center end;padding-right:max(4vw,18px)}
+.ov.side .box{width:min(560px,46vw)}
+@media(max-width:900px){.ov.side{place-items:end center;padding:16px}.ov.side .box{width:min(560px,100%)}}
 .panel h2{font-size:clamp(40px,3.8vw,60px);margin-bottom:12px}
 .panel>p{color:var(--muted);margin:0 0 26px;font-size:19px;max-width:32em}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:24px}
@@ -182,7 +191,7 @@ button.who:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px var(--gol
   </header>
   <div class="rule" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z" fill="currentColor"/></svg></div>
   <section class="stage">
-    <div class="treeBox"><svg id="tree" viewBox="0 0 400 500" role="img" aria-label="Árbol de Navidad con una esfera por participante"></svg></div>
+    <div class="treeBox" id="treeBox"><svg id="tree" viewBox="0 0 400 500" role="img" aria-label="Árbol de Navidad con una esfera por participante"></svg></div>
     <div class="panel" id="panel" aria-live="polite"></div>
   </section>
 </main>
@@ -2564,17 +2573,19 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 /* sonido: campanas con eco */
 let ac=null,bus=null;
 function ctx(){if(!sound)return null;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();const comp=ac.createDynamicsCompressor();comp.connect(ac.destination);const dry=ac.createGain();dry.gain.value=.85;dry.connect(comp);const rev=ac.createConvolver(),len=Math.floor(ac.sampleRate*3.2),ir=ac.createBuffer(2,len,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let k=0;k<len;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/len,3.2)}rev.buffer=ir;const wet=ac.createGain();wet.gain.value=.5;rev.connect(wet).connect(comp);bus=ac.createGain();bus.connect(dry);bus.connect(rev)}if(ac.state==="suspended")ac.resume();return ac}catch(e){return null}}
-function bell(f,t=0,v=.16,dur=2.8){const a=ctx();if(!a)return;const t0=a.currentTime+t;[[1,1],[2,.45],[2.76,.28],[5.4,.13],[8.93,.06]].forEach(([r,amp],k)=>{const o=a.createOscillator(),g=a.createGain(),d=dur/(1+k*.9);o.type="sine";o.frequency.value=f*r;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v*amp,t0+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g).connect(bus);o.start(t0);o.stop(t0+d+.05)})}
+function bell(f,t=0,v=.16,dur=2.8){const a=ctx();if(!a)return;const t0=a.currentTime+t;[[1,1],[2,.45],[2.76,.28],[5.4,.13],[8.93,.06]].forEach(([r,amp],k)=>{if(f*r>18000)return;const o=a.createOscillator(),g=a.createGain(),d=dur/(1+k*.9);o.type="sine";o.frequency.value=f*r;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v*amp,t0+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g).connect(bus);o.start(t0);o.stop(t0+d+.05)})}
 function pad(fs,t=0,v=.03,dur=3.6){const a=ctx();if(!a)return;const t0=a.currentTime+t;fs.forEach(f=>[-6,6].forEach(dt=>{const o=a.createOscillator(),g=a.createGain(),lp=a.createBiquadFilter();o.type="sawtooth";o.frequency.value=f;o.detune.value=dt;lp.type="lowpass";lp.frequency.value=850;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.5);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(lp).connect(g).connect(bus);o.start(t0);o.stop(t0+dur+.1)}))}
 function swell(dur){const a=ctx();if(!a)return;const t0=a.currentTime,len=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);for(let k=0;k<len;k++)d[k]=Math.random()*2-1;const src=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();src.buffer=b;bp.type="bandpass";bp.Q.value=1.4;bp.frequency.setValueAtTime(700,t0);bp.frequency.exponentialRampToValueAtTime(6500,t0+dur);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.09,t0+dur*.9);g.gain.linearRampToValueAtTime(0,t0+dur);src.connect(bp).connect(g).connect(bus);src.start(t0);const n=[1568,1760,2093,2349,2637,3136];let t=0,k=0;while(t<dur-.08){bell(n[k%n.length],t,.03,1.1);t+=Math.max(.055,.34*(1-t/dur));k++}}
 const revealSnd=()=>{[392,523.25,659.25,783.99,1046.5,1318.5].forEach((f,k)=>bell(f,k*.075,.15,3.2));pad([130.81,196,261.63,329.63])};
 const chime=()=>{bell(1046.5,0,.11,2.2);bell(1567.98,.13,.08,2.4)};
 /* mezcla de esferas: cristal que tintinea y rueda, luego un sello cálido */
-function clink(t,f,pan,v){const a=ctx();if(!a)return;const t0=a.currentTime+t,out=a.createStereoPanner?a.createStereoPanner():a.createGain();if(out.pan)out.pan.value=pan;out.connect(bus);[[1,1,.5],[2.32,.5,.28],[4.25,.25,.14],[6.8,.12,.07]].forEach(([r,amp,d])=>{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f*r;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v*amp,t0+.002);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g).connect(out);o.start(t0);o.stop(t0+d+.03)})}
+function clink(t,f,pan,v){const a=ctx();if(!a)return;const t0=a.currentTime+t,out=a.createStereoPanner?a.createStereoPanner():a.createGain();if(out.pan)out.pan.value=pan;out.connect(bus);[[1,1,.5],[2.32,.5,.28],[4.25,.25,.14],[6.8,.12,.07]].forEach(([r,amp,d])=>{if(f*r>18000)return;const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f*r;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v*amp,t0+.002);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g).connect(out);o.start(t0);o.stop(t0+d+.03)})}
 function mixSnd(dur){const a=ctx();if(!a)return;const t0=a.currentTime,len=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);let last=0;for(let k=0;k<len;k++){last=last*.97+(Math.random()*2-1)*.03;d[k]=last*6}
   const src=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain(),trem=a.createGain(),lfo=a.createOscillator(),lg=a.createGain();src.buffer=b;lp.type="lowpass";lp.frequency.value=520;lfo.frequency.value=11;lg.gain.value=.5;trem.gain.value=.5;lfo.connect(lg).connect(trem.gain);
   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.16,t0+.35);g.gain.setValueAtTime(.16,t0+dur*.7);g.gain.linearRampToValueAtTime(0,t0+dur);src.connect(lp).connect(trem).connect(g).connect(bus);src.start(t0);lfo.start(t0);lfo.stop(t0+dur)
   const n=[1318.5,1567.98,1760,2093,2349.3,2637,3136];let t=.05;while(t<dur-.15){const u=t/dur,gap=.05+.22*Math.pow(Math.abs(u-.45)*2,1.6);clink(t,n[rnd(n.length)]*(1+(rnd(20)-10)/1000),(rnd(160)-80)/100,.05+rnd(40)/1000);t+=gap*(.6+rnd(80)/100)}}
+const tickSnd=v=>clink(0,1975.5+rnd(300),(rnd(60)-30)/100,.022+Math.min(.03,v*.0035));
+const landSnd=()=>{bell(783.99,0,.12,2.8);bell(1174.66,.09,.08,2.6);bell(1567.98,.18,.05,2.4)};
 function sealSnd(){const a=ctx();if(!a)return;const t0=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(150,t0);o.frequency.exponentialRampToValueAtTime(52,t0+.35);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.32,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+.5);o.connect(g).connect(bus);o.start(t0);o.stop(t0+.55);
   bell(196,.04,.12,4);bell(293.66,.06,.07,3.6);pad([98,146.83,196,246.94],.02,.04,4.2);bell(2349.3,.5,.04,2);bell(3136,.62,.03,2)}
 $("mute").onclick=()=>{sound=!sound;$("mute").classList.toggle("off",!sound);$("mute").setAttribute("aria-pressed",sound);$("muteT").textContent=sound?"Sonido":"Silencio"};
@@ -2645,11 +2656,11 @@ function render(){
     p.innerHTML=`<h2>Mezclando los nombres…</h2><p>Las esferas están decidiendo en secreto.</p>`;
   }else if(phase==="again"){
     p.innerHTML=`<h2>¿Quién necesita ver su QR?</h2><p>Toca tu nombre.</p><div class="grid">${NAMES.map((_,i)=>card(i,"again")).join("")}</div><button class="btn ghost" id="back" type="button">Volver</button>`;
-    p.querySelectorAll("button.who").forEach(b=>b.onclick=()=>askWho(+b.dataset.i));$("back").onclick=()=>{phase="turns";render()};
+    p.querySelectorAll("button.who").forEach(b=>b.onclick=()=>pick(+b.dataset.i,false));$("back").onclick=()=>{phase="turns";render()};
   }else if(n<NAMES.length){
-    p.innerHTML=`<h2>El sorteo está sellado</h2><p>Toca tu nombre cuando sea tu turno. Los demás, la mirada en el árbol mientras escanea.</p><div class="prog"><span class="stars">${st.done.map(STAR).join("")}</span><span>${n} de ${NAMES.length} ya conocen a su amigo navideño</span></div><div class="grid">${NAMES.map((_,i)=>card(i,"turn")).join("")}</div><div class="row"><button class="btn ghost" id="reset" type="button">Hacer un sorteo nuevo</button></div>`;
-    p.querySelectorAll("button.who").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;st.done[i]?askAgain(i):askWho(i)});
-    $("reset").onclick=askReset;
+    p.innerHTML=`<h2>El sorteo está sellado</h2><p>Giren el árbol para que elija quién sigue, o toquen un nombre. Los demás, la mirada lejos mientras escanea.</p><div class="spinrow"><button class="btn gold" id="spin" type="button">Girar el árbol</button><span>o toca tu nombre</span></div><div class="prog"><span class="stars">${st.done.map(STAR).join("")}</span><span>${n} de ${NAMES.length} ya conocen a su amigo navideño</span></div><div class="grid">${NAMES.map((_,i)=>card(i,"turn")).join("")}</div><div class="row"><button class="btn ghost" id="reset" type="button">Hacer un sorteo nuevo</button></div>`;
+    p.querySelectorAll("button.who").forEach(b=>b.onclick=()=>pick(+b.dataset.i,false));
+    $("spin").onclick=spinRandom;$("reset").onclick=askReset;
   }else{
     p.innerHTML=`<h2>Cada quien tiene su amigo navideño</h2><p>El árbol ya está lleno de regalos. Guarden el secreto hasta el día del intercambio; ese día vuelvan aquí para la gran revelación.</p><div class="prog"><span class="stars">${st.done.map(STAR).join("")}</span></div><div class="row"><button class="btn gold" id="fin" type="button">Gran revelación</button><button class="btn ghost" id="again" type="button">Volver a ver un QR</button><button class="btn ghost" id="reset" type="button">Sorteo nuevo</button></div>`;
     $("fin").onclick=askFinal;$("again").onclick=()=>{phase="again";render()};$("reset").onclick=askReset;
@@ -2663,21 +2674,36 @@ function derange(){
 }
 function doDraw(){
   const p=derange();if(!p){$("panel").querySelector("p").textContent="Las restricciones no permiten un sorteo válido.";return}
-  phase="mix";render();$("tree").classList.add("spin");mixSnd(2.7);
+  phase="mix";render();$("tree").classList.add("spin");mixSnd(2.7);if(T3)T3.mix(2.7);
   setTimeout(()=>{$("tree").classList.remove("spin");st={pairs:p,done:NAMES.map(()=>false)};save();phase="turns";sealSnd();confetti(70);render();syncTree()},2700);
 }
 
 const ov=$("ov"),box=$("box");let timers=[];
-function open(html){box.innerHTML=corners()+html;ov.hidden=false;box.style.animation="none";box.offsetHeight;box.style.animation="";const b=box.querySelector("button");b&&b.focus({preventScroll:true})}
-function close(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];ov.hidden=true;ov.classList.remove("dim");box.innerHTML=""}
+function open(html,side){box.innerHTML=corners()+html;ov.classList.toggle("side",!!side);ov.hidden=false;box.style.animation="none";box.offsetHeight;box.style.animation="";const b=box.querySelector("button");b&&b.focus({preventScroll:true})}
+function close(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];ov.hidden=true;ov.classList.remove("dim","side");box.innerHTML="";if(T3)T3.unfocus()}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!ov.hidden&&!box.querySelector(".rs"))close()});
 
-function askWho(i){
-  open(`<p class="sub">Es tu turno</p><h2 class="script">${esc(NAMES[i])}</h2><p>Ten tu celular a mano. Los demás, miren hacia otro lado.</p><div class="row"><button class="btn" id="yes" type="button">Sí, soy yo</button><button class="btn ghost" id="no" type="button">No, me equivoqué</button></div>`);
-  $("yes").onclick=()=>reveal(i);$("no").onclick=close;
+/* elegir: el árbol gira hasta la esfera */
+let T3=null,busy=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const pending=()=>NAMES.map((_,i)=>i).filter(i=>!st.done[i]);
+async function pick(i,random){
+  if(busy||!ov.hidden)return;
+  busy=true;document.body.classList.add("busy");
+  try{if(T3){await T3.spinTo(i,random?{turns:3,dur:4.6}:{turns:1,dur:2.3});T3.focus(i);landSnd();await wait(900)}}
+  catch(e){console.warn(e)}
+  finally{busy=false;document.body.classList.remove("busy")}
+  st.done[i]?askAgain(i):askWho(i,random);
+}
+function spinRandom(){const p=pending();if(p.length)pick(p[rnd(p.length)],true)}
+function askWho(i,random){
+  const other=random&&pending().length>1;
+  open(`<p class="sub">${random?"El árbol eligió a":"Es tu turno"}</p><h2 class="script">${esc(NAMES[i])}</h2><p>Ten tu celular a mano. Los demás, miren hacia otro lado.</p><div class="row"><button class="btn" id="yes" type="button">Sí, soy yo</button><button class="btn ghost" id="no" type="button">${other?"No está, girar otra vez":random?"Cerrar":"No, me equivoqué"}</button></div>`,true);
+  $("yes").onclick=()=>reveal(i);
+  $("no").onclick=()=>{close();if(other){const p=pending().filter(x=>x!==i);setTimeout(()=>pick(p[rnd(p.length)],true),350)}};
 }
 function askAgain(i){
-  open(`<p class="sub">¿Se te olvidó?</p><h2 class="script">${esc(NAMES[i])}</h2><p>Puedes volver a abrir tu regalo y escanear tu código otra vez.</p><div class="row"><button class="btn" id="yes" type="button">Sí, soy yo</button><button class="btn ghost" id="no" type="button">Cancelar</button></div>`);
+  open(`<p class="sub">¿Se te olvidó?</p><h2 class="script">${esc(NAMES[i])}</h2><p>Puedes volver a abrir tu regalo y escanear tu código otra vez.</p><div class="row"><button class="btn" id="yes" type="button">Sí, soy yo</button><button class="btn ghost" id="no" type="button">Cancelar</button></div>`,true);
   $("yes").onclick=()=>reveal(i);$("no").onclick=close;
 }
 function reveal(i){
@@ -2693,12 +2719,12 @@ function reveal(i){
   },2000),setTimeout(()=>{
     rs.classList.add("done");$("msg").textContent="Escanea este código con la cámara de tu celular. Solo tú vas a ver el nombre.";
     $("act").innerHTML=`<button class="btn" id="ok" type="button">Listo, ya lo vi</button>`;
-    $("ok").onclick=()=>{st.done[i]=true;save();close();syncTree();chime();if(phase==="again")phase="turns";render()};
+    $("ok").onclick=()=>{const was=st.done[i];st.done[i]=true;save();close();syncTree();if(T3&&!was)T3.setDone(i,true,true);chime();if(phase==="again")phase="turns";render()};
   },2900));
 }
 function askReset(){
   open(`<h2>¿Sorteo nuevo?</h2><p>Se borra el sorteo actual y los códigos que ya escanearon dejarán de corresponder. Todos tendrían que volver a escanear.</p><div class="row"><button class="btn" id="yes" type="button">Sí, empezar de nuevo</button><button class="btn ghost" id="no" type="button">Cancelar</button></div>`);
-  $("yes").onclick=()=>{st={pairs:null,done:NAMES.map(()=>false)};save();close();phase="intro";syncTree();render()};$("no").onclick=close;
+  $("yes").onclick=()=>{st={pairs:null,done:NAMES.map(()=>false)};save();close();phase="intro";syncTree();if(T3)NAMES.forEach((_,i)=>T3.setDone(i,false,false));render()};$("no").onclick=close;
 }
 function askFinal(){
   open(`<p class="sub">El día del intercambio</p><h2>¿Llegó el momento?</h2><p>La gran revelación muestra en la pantalla quién le regaló a quién, uno por uno.</p><div class="row"><button class="btn gold" id="yes" type="button">Sí, a revelar</button><button class="btn ghost" id="no" type="button">Todavía no</button></div>`);
@@ -2717,6 +2743,16 @@ function confetti(n){
   setTimeout(()=>{c.innerHTML=""},2200);
 }
 drawTree();render();
+(async()=>{
+  try{
+    const c=document.createElement("canvas");if(!(c.getContext("webgl2")||c.getContext("webgl")))return;
+    const m=await import("./arbol3d.js");
+    T3=await m.createTree3D($("treeBox"),{names:NAMES,colors:ORNC,done:st.done.slice(),
+      canPick:()=>!busy&&ov.hidden&&(phase==="turns"||phase==="again"),
+      onPick:i=>pick(i,false),onTick:v=>tickSnd(v)});
+    requestAnimationFrame(()=>document.body.classList.add("is3d"));
+  }catch(e){console.warn("Árbol 3D no disponible; se usa el árbol ilustrado.",e);T3=null}
+})();
 }
 }
 </script>
