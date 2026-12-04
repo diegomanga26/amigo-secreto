@@ -69,7 +69,11 @@ main{position:relative;z-index:1}
 .panel{padding-bottom:10px}
 .tree3d{position:absolute;inset:-6% -8% -3%;width:116%!important;height:109%!important;opacity:0;transition:opacity 1.2s ease;touch-action:pan-y;-webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 96%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 96%,transparent);mask-composite:intersect}
 .is3d .tree3d{opacity:1}.is3d #tree{opacity:0;transition:opacity .8s}
-.spinrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 20px}
+.spinrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 22px}
+.spinrow .btn{font-size:22px;padding:18px 46px}
+.links{display:flex;gap:22px;margin-top:26px}
+.lnk{min-height:32px;padding:0;color:var(--muted);font-size:15px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.lnk:hover{color:var(--brown)}
 .spinrow span{font-family:"Cormorant Garamond",serif;font-style:italic;color:var(--muted);font-size:20px}
 body.busy .panel button{pointer-events:none;opacity:.55;transition:opacity .3s}
 .ov.side{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;place-items:center end;padding-right:max(4vw,18px)}
@@ -112,6 +116,8 @@ button.who:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px var(--gol
 .present{display:block;width:220px;height:220px;overflow:visible}
 .present .lid,.present .bowG{transform-box:view-box;transform-origin:110px 86px;transition:transform 1s cubic-bezier(.15,.85,.3,1),opacity .6s .45s}
 .rs{position:relative;height:350px;margin:0 0 6px}
+.rs,.rs *{pointer-events:none}
+#act{position:relative;z-index:5}
 .rs .present{position:absolute;left:50%;top:50%;margin:-118px 0 0 -110px;z-index:2}
 .rs.charge .present{animation:charge 2s ease-in forwards}
 @keyframes charge{0%{transform:none}28%{transform:translateY(-14px) scale(1.02)}42%{transform:translateY(-16px) rotate(-1.5deg) scale(1.03)}50%{transform:translateY(-16px) rotate(1.5deg)}58%{transform:translateY(-16px) rotate(-3deg) scale(1.05)}65%{transform:translateY(-16px) rotate(3deg)}71%{transform:translateY(-16px) rotate(-5deg) scale(1.07)}77%{transform:translateY(-16px) rotate(5deg)}82%{transform:translateY(-16px) rotate(-7deg) scale(1.1)}87%{transform:translateY(-16px) rotate(7deg)}91%{transform:translateY(-16px) rotate(-8deg) scale(1.13)}95%{transform:translateY(-16px) rotate(8deg)}100%{transform:translateY(-18px) scale(1.18)}}
@@ -2650,7 +2656,7 @@ const card=(i,mode)=>{const done=st.done[i];const tag=mode==="again"?"button":"d
 function render(){
   const p=$("panel"),n=st.done.filter(Boolean).length;
   if(phase==="intro"){
-    p.innerHTML=`<h2>¿Listos para el sorteo?</h2><p>Al tocar el botón, los nombres se mezclan en secreto. Nadie, ni siquiera quien maneja la pantalla, verá el resultado.</p><div class="grid">${NAMES.map((_,i)=>card(i,"static")).join("")}</div><button class="btn" id="go" type="button">Hacer el sorteo</button>`;
+    p.innerHTML=`<h2>¿Listos para el sorteo?</h2><p>Al tocar el botón, los nombres se mezclan en secreto. Nadie, ni siquiera quien maneja la pantalla, verá el resultado.</p><button class="btn" id="go" type="button">Hacer el sorteo</button>`;
     $("go").onclick=doDraw;
   }else if(phase==="mix"){
     p.innerHTML=`<h2>Mezclando los nombres…</h2><p>Las esferas están decidiendo en secreto.</p>`;
@@ -2658,10 +2664,10 @@ function render(){
     p.innerHTML=`<h2>¿Quién necesita ver su QR?</h2><p>Toca tu nombre para volver a abrir tu regalo.</p><div class="grid">${NAMES.map((_,i)=>st.done[i]?card(i,"again"):"").join("")}</div><button class="btn ghost" id="back" type="button">Volver</button>`;
     p.querySelectorAll("button.who").forEach(b=>b.onclick=()=>pick(+b.dataset.i,false));$("back").onclick=()=>{phase="turns";render()};
   }else if(n<NAMES.length){
-    p.innerHTML=`<h2>El sorteo está sellado</h2><p>Giren el árbol: la esfera donde se detenga dirá quién sigue. Los demás, la mirada lejos mientras escanea.</p><div class="spinrow"><button class="btn gold" id="spin" type="button">Girar el árbol</button></div><div class="prog"><span class="stars">${st.done.map(STAR).join("")}</span><span>${n} de ${NAMES.length} ya conocen a su amigo navideño</span></div><div class="grid">${NAMES.map((_,i)=>card(i,"turn")).join("")}</div><div class="row">${n?`<button class="btn ghost" id="again" type="button">Volver a ver un QR</button>`:""}<button class="btn ghost" id="reset" type="button">Hacer un sorteo nuevo</button></div>`;
-    $("spin").onclick=spinRandom;$("reset").onclick=askReset;if(n)$("again").onclick=()=>{phase="again";render()};
+    p.innerHTML=`<h2>El sorteo está sellado</h2><p>Giren el árbol: la esfera donde se detenga dirá quién sigue. Los demás, la mirada lejos mientras escanea.</p><div class="spinrow"><button class="btn gold" id="spin" type="button">Girar el árbol</button></div><div class="prog"><span class="stars">${st.done.map(STAR).join("")}</span><span>${n} de ${NAMES.length} ya conocen a su amigo navideño</span></div><div class="links"><button class="lnk" id="reset" type="button">Sorteo nuevo</button></div>`;
+    $("spin").onclick=spinRandom;$("reset").onclick=askReset;
   }else{
-    p.innerHTML=`<h2>Cada quien tiene su amigo navideño</h2><p>El árbol ya está lleno de regalos. Guarden el secreto hasta el día del intercambio; ese día vuelvan aquí para la gran revelación.</p><div class="prog"><span class="stars">${st.done.map(STAR).join("")}</span></div><div class="row"><button class="btn gold" id="fin" type="button">Gran revelación</button><button class="btn ghost" id="again" type="button">Volver a ver un QR</button><button class="btn ghost" id="reset" type="button">Sorteo nuevo</button></div>`;
+    p.innerHTML=`<h2>Cada quien tiene su amigo navideño</h2><p>El árbol ya está lleno de regalos. Guarden el secreto hasta el día del intercambio; ese día vuelvan aquí para la gran revelación.</p><div class="prog"><span class="stars">${st.done.map(STAR).join("")}</span></div><div class="row"><button class="btn gold" id="fin" type="button">Gran revelación</button></div><div class="links"><button class="lnk" id="again" type="button">Volver a ver un QR</button><button class="lnk" id="reset" type="button">Sorteo nuevo</button></div>`;
     $("fin").onclick=askFinal;$("again").onclick=()=>{phase="again";render()};$("reset").onclick=askReset;
   }
 }
