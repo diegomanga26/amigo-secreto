@@ -2644,7 +2644,7 @@ function syncTree(){st.done.forEach((d,i)=>{$("o"+i).classList.toggle("lit",d);$
 
 const SEAL=(()=>{let p="";for(let k=0;k<=36;k++){const a=k/36*Math.PI*2,r=k%2?19:21.5;p+=(k?"L":"M")+(22+Math.cos(a)*r).toFixed(1)+" "+(22+Math.sin(a)*r).toFixed(1)}return `<svg class="seal" viewBox="0 0 44 44" aria-hidden="true"><defs><radialGradient id="sl" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#a87650"/><stop offset=".6" stop-color="#6e4729"/><stop offset="1" stop-color="#43291a"/></radialGradient></defs><path d="${p}Z" fill="url(#sl)"/><circle cx="22" cy="22" r="13" fill="none" stroke="#3a2416" stroke-width="1.2" opacity=".6"/><circle cx="22" cy="22" r="12.2" fill="none" stroke="#c39a5a" stroke-width=".6" opacity=".5"/><path d="M22 12.5l2.5 6.6 7 .3-5.5 4.4 1.9 6.8-5.9-3.9-5.9 3.9 1.9-6.8-5.5-4.4 7-.3z" fill="#d7b26a" opacity=".9"/></svg>`})();
 const STAR=on=>`<svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.9 7.4.3-5.8 4.6 2 7.2L12 16.9 5.8 21l2-7.2L2 9.2l7.4-.3z" fill="${on?"#c9a250":"none"}" stroke="#b48c3c" stroke-width="1.2"/></svg>`;
-const card=(i,mode)=>{const done=st.done[i];const tag=mode==="static"?"div":"button";return `<${tag} class="who${mode!=="static"&&done&&mode!=="again"?" done":""}" ${tag==="button"?`type="button" data-i="${i}"`:""}><span class="mo ${ORNC[i]}"></span><span class="nm">${esc(NAMES[i])}</span>${mode==="static"?"":mode==="again"?`<span class="st">Ver QR</span>`:done?SEAL:`<span class="st">Mi turno</span>`}</${tag}>`};
+const card=(i,mode)=>{const done=st.done[i];const tag=mode==="again"?"button":"div";return `<${tag} class="who${mode!=="static"&&done&&mode!=="again"?" done":""}" ${tag==="button"?`type="button" data-i="${i}"`:""}><span class="mo ${ORNC[i]}"></span><span class="nm">${esc(NAMES[i])}</span>${mode==="static"?"":mode==="again"?`<span class="st">Ver QR</span>`:done?SEAL:`<span class="st">Pendiente</span>`}</${tag}>`};
 
 /* panel */
 function render(){
@@ -2655,12 +2655,11 @@ function render(){
   }else if(phase==="mix"){
     p.innerHTML=`<h2>Mezclando los nombres…</h2><p>Las esferas están decidiendo en secreto.</p>`;
   }else if(phase==="again"){
-    p.innerHTML=`<h2>¿Quién necesita ver su QR?</h2><p>Toca tu nombre.</p><div class="grid">${NAMES.map((_,i)=>card(i,"again")).join("")}</div><button class="btn ghost" id="back" type="button">Volver</button>`;
+    p.innerHTML=`<h2>¿Quién necesita ver su QR?</h2><p>Toca tu nombre para volver a abrir tu regalo.</p><div class="grid">${NAMES.map((_,i)=>st.done[i]?card(i,"again"):"").join("")}</div><button class="btn ghost" id="back" type="button">Volver</button>`;
     p.querySelectorAll("button.who").forEach(b=>b.onclick=()=>pick(+b.dataset.i,false));$("back").onclick=()=>{phase="turns";render()};
   }else if(n<NAMES.length){
-    p.innerHTML=`<h2>El sorteo está sellado</h2><p>Giren el árbol para que elija quién sigue, o toquen un nombre. Los demás, la mirada lejos mientras escanea.</p><div class="spinrow"><button class="btn gold" id="spin" type="button">Girar el árbol</button><span>o toca tu nombre</span></div><div class="prog"><span class="stars">${st.done.map(STAR).join("")}</span><span>${n} de ${NAMES.length} ya conocen a su amigo navideño</span></div><div class="grid">${NAMES.map((_,i)=>card(i,"turn")).join("")}</div><div class="row"><button class="btn ghost" id="reset" type="button">Hacer un sorteo nuevo</button></div>`;
-    p.querySelectorAll("button.who").forEach(b=>b.onclick=()=>pick(+b.dataset.i,false));
-    $("spin").onclick=spinRandom;$("reset").onclick=askReset;
+    p.innerHTML=`<h2>El sorteo está sellado</h2><p>Giren el árbol: la esfera donde se detenga dirá quién sigue. Los demás, la mirada lejos mientras escanea.</p><div class="spinrow"><button class="btn gold" id="spin" type="button">Girar el árbol</button></div><div class="prog"><span class="stars">${st.done.map(STAR).join("")}</span><span>${n} de ${NAMES.length} ya conocen a su amigo navideño</span></div><div class="grid">${NAMES.map((_,i)=>card(i,"turn")).join("")}</div><div class="row">${n?`<button class="btn ghost" id="again" type="button">Volver a ver un QR</button>`:""}<button class="btn ghost" id="reset" type="button">Hacer un sorteo nuevo</button></div>`;
+    $("spin").onclick=spinRandom;$("reset").onclick=askReset;if(n)$("again").onclick=()=>{phase="again";render()};
   }else{
     p.innerHTML=`<h2>Cada quien tiene su amigo navideño</h2><p>El árbol ya está lleno de regalos. Guarden el secreto hasta el día del intercambio; ese día vuelvan aquí para la gran revelación.</p><div class="prog"><span class="stars">${st.done.map(STAR).join("")}</span></div><div class="row"><button class="btn gold" id="fin" type="button">Gran revelación</button><button class="btn ghost" id="again" type="button">Volver a ver un QR</button><button class="btn ghost" id="reset" type="button">Sorteo nuevo</button></div>`;
     $("fin").onclick=askFinal;$("again").onclick=()=>{phase="again";render()};$("reset").onclick=askReset;
@@ -2747,10 +2746,8 @@ drawTree();render();
   try{
     const c=document.createElement("canvas");if(!(c.getContext("webgl2")||c.getContext("webgl")))return;
     const m=await import("./arbol3d.js");
-    T3=await m.createTree3D($("treeBox"),{names:NAMES,colors:ORNC,done:st.done.slice(),
-      canPick:()=>!busy&&ov.hidden&&(phase==="turns"||phase==="again"),
-      onPick:i=>pick(i,false),onTick:v=>tickSnd(v)});
-    requestAnimationFrame(()=>document.body.classList.add("is3d"));
+    T3=await m.createTree3D($("treeBox"),{colors:ORNC,done:st.done.slice(),onTick:v=>tickSnd(v)});
+    window.__arbol=T3;requestAnimationFrame(()=>document.body.classList.add("is3d"));
   }catch(e){console.warn("Árbol 3D no disponible; se usa el árbol ilustrado.",e);T3=null}
 })();
 }
