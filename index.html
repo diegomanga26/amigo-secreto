@@ -2569,6 +2569,14 @@ function pad(fs,t=0,v=.03,dur=3.6){const a=ctx();if(!a)return;const t0=a.current
 function swell(dur){const a=ctx();if(!a)return;const t0=a.currentTime,len=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);for(let k=0;k<len;k++)d[k]=Math.random()*2-1;const src=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();src.buffer=b;bp.type="bandpass";bp.Q.value=1.4;bp.frequency.setValueAtTime(700,t0);bp.frequency.exponentialRampToValueAtTime(6500,t0+dur);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.09,t0+dur*.9);g.gain.linearRampToValueAtTime(0,t0+dur);src.connect(bp).connect(g).connect(bus);src.start(t0);const n=[1568,1760,2093,2349,2637,3136];let t=0,k=0;while(t<dur-.08){bell(n[k%n.length],t,.03,1.1);t+=Math.max(.055,.34*(1-t/dur));k++}}
 const revealSnd=()=>{[392,523.25,659.25,783.99,1046.5,1318.5].forEach((f,k)=>bell(f,k*.075,.15,3.2));pad([130.81,196,261.63,329.63])};
 const chime=()=>{bell(1046.5,0,.11,2.2);bell(1567.98,.13,.08,2.4)};
+/* mezcla de esferas: cristal que tintinea y rueda, luego un sello cálido */
+function clink(t,f,pan,v){const a=ctx();if(!a)return;const t0=a.currentTime+t,out=a.createStereoPanner?a.createStereoPanner():a.createGain();if(out.pan)out.pan.value=pan;out.connect(bus);[[1,1,.5],[2.32,.5,.28],[4.25,.25,.14],[6.8,.12,.07]].forEach(([r,amp,d])=>{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f*r;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v*amp,t0+.002);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g).connect(out);o.start(t0);o.stop(t0+d+.03)})}
+function mixSnd(dur){const a=ctx();if(!a)return;const t0=a.currentTime,len=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);let last=0;for(let k=0;k<len;k++){last=last*.97+(Math.random()*2-1)*.03;d[k]=last*6}
+  const src=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain(),trem=a.createGain(),lfo=a.createOscillator(),lg=a.createGain();src.buffer=b;lp.type="lowpass";lp.frequency.value=520;lfo.frequency.value=11;lg.gain.value=.5;trem.gain.value=.5;lfo.connect(lg).connect(trem.gain);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.16,t0+.35);g.gain.setValueAtTime(.16,t0+dur*.7);g.gain.linearRampToValueAtTime(0,t0+dur);src.connect(lp).connect(trem).connect(g).connect(bus);src.start(t0);lfo.start(t0);lfo.stop(t0+dur)
+  const n=[1318.5,1567.98,1760,2093,2349.3,2637,3136];let t=.05;while(t<dur-.15){const u=t/dur,gap=.05+.22*Math.pow(Math.abs(u-.45)*2,1.6);clink(t,n[rnd(n.length)]*(1+(rnd(20)-10)/1000),(rnd(160)-80)/100,.05+rnd(40)/1000);t+=gap*(.6+rnd(80)/100)}}
+function sealSnd(){const a=ctx();if(!a)return;const t0=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(150,t0);o.frequency.exponentialRampToValueAtTime(52,t0+.35);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.32,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+.5);o.connect(g).connect(bus);o.start(t0);o.stop(t0+.55);
+  bell(196,.04,.12,4);bell(293.66,.06,.07,3.6);pad([98,146.83,196,246.94],.02,.04,4.2);bell(2349.3,.5,.04,2);bell(3136,.62,.03,2)}
 $("mute").onclick=()=>{sound=!sound;$("mute").classList.toggle("off",!sound);$("mute").setAttribute("aria-pressed",sound);$("muteT").textContent=sound?"Sonido":"Silencio"};
 
 /* árbol ilustrado */
@@ -2655,8 +2663,8 @@ function derange(){
 }
 function doDraw(){
   const p=derange();if(!p){$("panel").querySelector("p").textContent="Las restricciones no permiten un sorteo válido.";return}
-  phase="mix";render();$("tree").classList.add("spin");swell(2.7);
-  setTimeout(()=>{$("tree").classList.remove("spin");st={pairs:p,done:NAMES.map(()=>false)};save();phase="turns";revealSnd();confetti(70);render();syncTree()},2700);
+  phase="mix";render();$("tree").classList.add("spin");mixSnd(2.7);
+  setTimeout(()=>{$("tree").classList.remove("spin");st={pairs:p,done:NAMES.map(()=>false)};save();phase="turns";sealSnd();confetti(70);render();syncTree()},2700);
 }
 
 const ov=$("ov"),box=$("box");let timers=[];
