@@ -75,16 +75,27 @@ function makeGift(w, h, d, body, ribbon) {
 
 /* Forma del árbol estilizado: niveles limpios con borde en ondas */
 const E = .33, S = .85, TOPY = 4.7, D = .1;
-const TIERS = [.6, 1.4, 2.2, 3.0, 3.8].map(y0 => { const R = E * (TOPY - y0); return { y0, R, h: R / S }; });
-TIERS.push({ y0: 4.0, R: .17, h: .6 });
-const ORN_TIER = [1, 3, 2, 4, 1, 3, 2, 4]; // nivel del que cuelga cada esfera (esfera i a i*45°)
+const TIER_Y = [.6, 1.4, 2.2, 3.0, 3.8];
+// cada nivel sube hasta bien dentro del siguiente: no queda ningún hueco entre niveles
+const TIERS = TIER_Y.map((y0, k) => { const R = E * (TOPY - y0); return { y0, R, h: k === 4 ? .84 : Math.max(R / S, TIER_Y[k + 1] - y0 + .3) }; });
+const ORN_TIER = [1, 3, 2, 2, 1, 3, 2, 2]; // nivel del que cuelga cada esfera (esfera i a i*45°); la copa queda libre
 const phaseOf = k => { const i = ORN_TIER.indexOf(k); return i >= 0 ? i / 8 * TAU : 0; };
-const nOf = k => 2 * Math.max(3, Math.round(TIERS[k].R * 6));
+const nOf = k => k === 2 ? 8 : 2 * Math.max(3, Math.round(TIERS[k].R * 6)); // el nivel 2 lleva ondas cada 45° para sus cuatro esferas
 const lobe = (k, a) => .5 + .5 * Math.cos(nOf(k) * (a - phaseOf(k)));
-const yAt = (k, a, t) => { const T = TIERS[k]; return T.y0 + t * T.h - D * Math.pow(1 - t, 3) * Math.pow(lobe(k, a), 1.3); };
-const rAt = (k, a, t) => { const T = TIERS[k], b = Math.pow(1 - t, 3); return T.R * (1 - t) * (1 + .04 * b * lobe(k, a) + .004 * Math.cos(3 * nOf(k) * (a - phaseOf(k))) * (1 - t)); };
+const yAt = (k, a, t) => { const T = TIERS[k]; return T.y0 + t * T.h - D * Math.pow(1 - t, 5) * Math.pow(lobe(k, a), 1.3); };
+const rAt = (k, a, t) => { const T = TIERS[k], b = Math.pow(1 - t, 7); return T.R * (1 - t) * (1 + .045 * b * lobe(k, a)); };
 const surfR = (k, a, y) => { if (y <= yAt(k, a, 0)) return rAt(k, a, 0); if (y >= yAt(k, a, 1)) return 0; let lo = 0, hi = 1; for (let i = 0; i < 32; i++) { const m = (lo + hi) / 2; if (yAt(k, a, m) < y) lo = m; else hi = m; } return rAt(k, a, (lo + hi) / 2); };
 const COL = { dark: new THREE.Color('#283115'), mid: new THREE.Color('#4f5c2d'), light: new THREE.Color('#7c8a4c'), tip: new THREE.Color('#99a666') };
+function needleTexture(rnd) {
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  x.fillStyle = '#a9a9a9'; x.fillRect(0, 0, N, N); x.lineCap = 'round';
+  for (let i = 0; i < 5200; i++) {
+    const px = rnd() * N, py = rnd() * N, len = 9 + rnd() * 16, ang = Math.PI / 2 + (rnd() - .5) * .9, g = Math.floor(120 + rnd() * 135);
+    x.strokeStyle = `rgb(${g},${g},${g})`; x.lineWidth = 1.6 + rnd() * 1.8;
+    for (const ox of [0, -N, N]) for (const oy of [0, -N, N]) { x.beginPath(); x.moveTo(px + ox, py + oy); x.lineTo(px + ox + Math.cos(ang) * len, py + oy + Math.sin(ang) * len); x.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
 function tierGeometry(k, rnd) {
   const T = TIERS[k], n = nOf(k), g = new THREE.ConeGeometry(T.R, T.h, n * 16, 28, true);
   const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
@@ -92,21 +103,22 @@ function tierGeometry(k, rnd) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const t = clamp((y + T.h / 2) / T.h, 0, 1), a = Math.atan2(x, z), r = rAt(k, a, t);
     pos.setXYZ(i, Math.sin(a) * r, yAt(k, a, t), Math.cos(a) * r);
-    const lb = lobe(k, a), rib = Math.cos(3 * n * (a - phaseOf(k))), bot = Math.pow(1 - t, 2);
+    const lb = lobe(k, a), bot = Math.pow(1 - t, 4);
     c.copy(COL.dark).lerp(COL.mid, clamp(.25 + .7 * t + .25 * lb * bot, 0, 1));
     if (t > .55) c.lerp(COL.light, (t - .55) * .9);
     if (lb > .7 && t < .25) c.lerp(COL.tip, (lb - .7) * 1.2 * (1 - t * 4));
-    c.multiplyScalar(1 + .03 * rib * (1 - t) + (rnd() - .5) * .04);
+    c.multiplyScalar(1 + (rnd() - .5) * .04);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.round(T.R * 2 * Math.PI * 2.2), uv.getY(i) * T.h * 2.4);
   return g;
 }
 // dónde cuelga cada esfera: de la punta de una onda, sin tocar el nivel de abajo
 function placeOrnament(i) {
   const k = ORN_TIER[i], a = i / 8 * TAU, str = .045;
   const ra = rAt(k, a, .02) * .985, ya = yAt(k, a, .02);
-  let r = lerp(.155, .11, (k - 1) / 3);
+  let r = lerp(.155, .125, (k - 1) / 2);
   for (; r > .08; r -= .004) {
     const yc = ya - str - r, cx = Math.sin(a) * ra, cz = Math.cos(a) * ra;
     let dmin = 9;
@@ -167,10 +179,13 @@ export async function createTree3D(host, opts) {
   const trim = new THREE.Mesh(new THREE.TorusGeometry(1.77, .022, 8, 160), gold); trim.rotation.x = Math.PI / 2; trim.position.y = .05; turn.add(trim);
 
   // niveles del árbol, acabado aterciopelado
-  const velvet = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .78, metalness: 0, sheen: .8, sheenRoughness: .5, sheenColor: new THREE.Color('#b9c286'), side: THREE.DoubleSide });
-  const under = new THREE.MeshStandardMaterial({ color: '#3b4621', roughness: 1 });
+  const ntex = needleTexture(seeded(11));
+  const velvet = new THREE.MeshPhysicalMaterial({ vertexColors: true, map: ntex, bumpMap: ntex, bumpScale: 2.2, roughness: .88, metalness: 0, sheen: .3, sheenRoughness: .8, sheenColor: new THREE.Color('#b5bf84'), side: THREE.FrontSide });
+  const innerMat = new THREE.MeshStandardMaterial({ color: '#4a5628', map: ntex, roughness: 1, side: THREE.BackSide, emissive: '#2a3216', emissiveIntensity: 1 });
+  const under = new THREE.MeshStandardMaterial({ color: '#46522a', map: ntex, roughness: 1, emissive: '#2c3417', emissiveIntensity: 1 });
   TIERS.forEach((T, k) => {
-    const m = new THREE.Mesh(tierGeometry(k, rnd), velvet); m.castShadow = true; m.receiveShadow = true; turn.add(m);
+    const geo = tierGeometry(k, rnd), m = new THREE.Mesh(geo, velvet); m.castShadow = true; m.receiveShadow = true; turn.add(m);
+    turn.add(new THREE.Mesh(geo, innerMat));
     const cap = new THREE.Mesh(new THREE.CircleGeometry(T.R * .96, 64), under); cap.rotation.x = Math.PI / 2; cap.position.y = T.y0 + .02; turn.add(cap);
   });
 
@@ -178,37 +193,42 @@ export async function createTree3D(host, opts) {
   const hangs = colors.map((_, i) => placeOrnament(i));
   const nearOrn = p => hangs.some(h => p.distanceTo(h.center) < h.r + .07 || (Math.hypot(p.x - h.P.x, p.z - h.P.z) < .05 && p.y < h.P.y + .02 && p.y > h.center.y));
 
-  // guirnalda beige apoyada sobre cada nivel
-  const ribbonMat = new THREE.MeshStandardMaterial({ color: '#e8d6ad', roughness: .35, metalness: .3 });
-  const swagY = [];
+  // guirnalda de perlas doradas apoyada sobre cada nivel
+  const swagY = [], beads = [];
   for (let k = 0; k < 4; k++) {
-    const T = TIERS[k], yc = T.y0 + (TIERS[k + 1].y0 - T.y0) * .45, m = nOf(k) / 2, pts = [];
+    const T = TIERS[k], yc = T.y0 + (TIERS[k + 1].y0 - T.y0) * .45, m = nOf(k) / 2;
     swagY.push(yc);
-    for (let j = 0; j < 240; j++) { const a = j / 240 * TAU, y = yc - .06 * Math.pow(Math.sin(m * (a - phaseOf(k)) / 2), 2), r = surfR(k, a, y) + .019; pts.push(new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r)); }
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 480, .015, 8, true), ribbonMat);
-    tube.castShadow = true; turn.add(tube);
+    let prev = null;
+    for (let j = 0; j < 4000; j++) {
+      const a = j / 4000 * TAU, y = yc - .06 * Math.pow(Math.sin(m * (a - phaseOf(k)) / 2), 2), r = surfR(k, a, y) + .017;
+      const p = new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
+      if (!prev || p.distanceTo(prev) >= .036) { if (!nearOrn(p)) beads.push(p); prev = p; }
+    }
   }
+  const beadMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.0165, 12, 10), new THREE.MeshStandardMaterial({ color: '#dcbd6e', metalness: 1, roughness: .22 }), beads.length);
+  { const m4 = new THREE.Matrix4(); beads.forEach((p, j) => { m4.makeTranslation(p.x, p.y, p.z); beadMesh.setMatrixAt(j, m4); }); }
+  beadMesh.castShadow = true; turn.add(beadMesh);
 
   // luces cálidas sobre la superficie
   const bulbs = [];
   TIERS.forEach((T, k) => {
     const top = k < TIERS.length - 1 ? Math.min(TIERS[k + 1].y0 - .16, T.y0 + T.h - .12) : T.y0 + T.h - .15;
-    const nb = Math.round(30 * T.R) + 4;
-    for (let j = 0, tries = 0; j < nb && tries < nb * 6; tries++) {
-      const a = rnd() * TAU, y = lerp(T.y0 + .1, top, rnd());
+    const nb = Math.round(17 * T.R) + 3, off = rnd() * TAU;
+    for (let j = 0, q = 0; j < nb && q < nb * 6; q++) {
+      const a = off + q * 2.39996, y = lerp(T.y0 + .12, top, ((q * .618034) % 1) * .9 + .05);
       if (swagY.some(sy => Math.abs(y - sy + .03) < .045)) continue;
       const r = surfR(k, a, y) + .006, p = new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
       if (nearOrn(p)) continue; bulbs.push(p); j++;
     }
   });
-  const bulbMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), Math.max(1, bulbs.length));
-  const mtx = new THREE.Matrix4(), bcol = new THREE.Color(), WARM = new THREE.Color(1, .85, .58);
+  const bulbMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.019, 12, 10), new THREE.MeshBasicMaterial({ toneMapped: false }), Math.max(1, bulbs.length));
+  const mtx = new THREE.Matrix4(), bcol = new THREE.Color(), WARM = new THREE.Color(1, .74, .38);
   bulbs.forEach((p, j) => { mtx.makeTranslation(p.x, p.y, p.z); bulbMesh.setMatrixAt(j, mtx); bulbMesh.setColorAt(j, WARM); });
   bulbMesh.count = bulbs.length; turn.add(bulbMesh);
   const glowTex = glowTexture();
   const haloGeo = new THREE.BufferGeometry().setFromPoints(bulbs);
   const haloCol = new Float32Array(bulbs.length * 3); haloGeo.setAttribute('color', new THREE.BufferAttribute(haloCol, 3));
-  const halos = new THREE.Points(haloGeo, new THREE.PointsMaterial({ size: .17, map: glowTex, transparent: true, depthWrite: false, vertexColors: true, toneMapped: false, opacity: .8 }));
+  const halos = new THREE.Points(haloGeo, new THREE.PointsMaterial({ size: .15, map: glowTex, transparent: true, depthWrite: false, vertexColors: true, toneMapped: false, opacity: .55, blending: THREE.AdditiveBlending }));
   turn.add(halos);
   const tw = bulbs.map(() => ({ sp: 1.1 + rnd() * 2.2, ph: rnd() * TAU }));
 
@@ -217,8 +237,8 @@ export async function createTree3D(host, opts) {
   for (let k = 0; k < 10; k++) { const r = k % 2 ? .13 : .31, a = k / 10 * TAU, x = Math.sin(a) * r, y = Math.cos(a) * r; k ? sh.lineTo(x, y) : sh.moveTo(x, y); }
   sh.closePath();
   const sg = new THREE.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: true, bevelThickness: .03, bevelSize: .028, bevelSegments: 3 }); sg.center();
-  const star = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: '#e0bd68', metalness: 1, roughness: .2, emissive: '#6b5220', emissiveIntensity: .35 }));
-  const STAR_Y = TIERS[5].y0 + TIERS[5].h + .12; star.position.y = STAR_Y; star.castShadow = true; scene.add(star);
+  const star = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: '#f2d27f', metalness: .85, roughness: .24, emissive: '#9a7426', emissiveIntensity: .6 }));
+  const STAR_Y = TIERS[4].y0 + TIERS[4].h + .1; star.position.y = STAR_Y; star.castShadow = true; scene.add(star);
   const starGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffe3a0', transparent: true, opacity: .7, depthWrite: false, toneMapped: false }));
   starGlow.scale.setScalar(1.5); starGlow.position.set(0, STAR_Y, -.08); scene.add(starGlow);
 
@@ -306,7 +326,7 @@ export async function createTree3D(host, opts) {
       if (o.giftAnim) { o.giftT = Math.min(1, o.giftT + dt / .8); o.gift.scale.setScalar(Math.max(.0001, easeOutBack(o.giftT))); if (o.giftT >= 1) o.giftAnim = false; }
     });
     const boost = spinning ? 2.6 : 1;
-    tw.forEach((w, j) => { const b = .5 + .5 * (.5 + .5 * Math.sin(t * w.sp * boost + w.ph)); bcol.copy(WARM).multiplyScalar(b); bulbMesh.setColorAt(j, bcol); haloCol[j * 3] = bcol.r * .9; haloCol[j * 3 + 1] = bcol.g * .78; haloCol[j * 3 + 2] = bcol.b * .55; });
+    tw.forEach((w, j) => { const b = .72 + .28 * (.5 + .5 * Math.sin(t * w.sp * boost + w.ph)); bcol.copy(WARM).multiplyScalar(b); bulbMesh.setColorAt(j, bcol); haloCol[j * 3] = bcol.r * .9; haloCol[j * 3 + 1] = bcol.g * .78; haloCol[j * 3 + 2] = bcol.b * .55; });
     if (bulbMesh.instanceColor) bulbMesh.instanceColor.needsUpdate = true; haloGeo.attributes.color.needsUpdate = true;
     star.rotation.y = Math.sin(t * .6) * .3; starGlow.material.opacity = .58 + .14 * Math.sin(t * 1.4); starGlow.scale.setScalar(1.45 + .1 * Math.sin(t * 1.1));
     if (cam.to) { const p = easeInOut(clamp((now - cam.t0) / cam.dur, 0, 1)); cam.pos.lerpVectors(cam.from.pos, cam.to.pos, p); cam.look.lerpVectors(cam.from.look, cam.to.look, p); if (p >= 1) cam.to = null; }
